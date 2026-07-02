@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exponential Derivative Slider Applet</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #30323a;
+      --muted: #646a76;
+      --panel: #e9edf7;
+      --panel-line: #5d73ad;
+      --curve: #5c70ad;
+      --derivative: #c9658a;
+      --slider: #e899b2;
+      --axis: #3b3c42;
+      --grid: #e8ebf2;
+      --paper: #ffffff;
+      --blue: #315fa9;
+      --pink: #bf3f74;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: #f4f6f9;
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 14px;
+    }
+
+    .applet {
+      width: min(1200px, 100%);
+      min-height: min(790px, calc(100vh - 28px));
+      display: grid;
+      grid-template-columns: minmax(330px, 41%) 1fr;
+      border: 2px solid #888d95;
+      background: var(--paper);
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(35, 42, 60, 0.14);
+    }
+
+    .sidebar {
+      display: grid;
+      align-content: start;
+      gap: 22px;
+      padding: clamp(24px, 3.4vw, 44px);
+      background: var(--panel);
+      border-right: 4px solid var(--panel-line);
+    }
+
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font: 700 clamp(1.45rem, 2.4vw, 2.15rem) Georgia, "Times New Roman", serif;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font: 700 clamp(1.08rem, 1.8vw, 1.38rem) Georgia, "Times New Roman", serif;
+    }
+
+    .slider-card {
+      display: grid;
+      gap: 14px;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .value-pill {
+      min-width: 78px;
+      padding: 8px 10px;
+      border: 1px solid #c7d0e2;
+      border-radius: 7px;
+      background: #fff;
+      text-align: center;
+      font: 700 1.02rem Arial, Helvetica, sans-serif;
+      color: var(--pink);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--slider);
+      cursor: pointer;
+    }
+
+    .formula-stack {
+      display: grid;
+      gap: 14px;
+      padding-top: 4px;
+    }
+
+    .math {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(1.45rem, 2.5vw, 2.25rem);
+      line-height: 1.25;
+    }
+
+    .function-text {
+      color: var(--blue);
+    }
+
+    .derivative-text {
+      color: var(--pink);
+    }
+
+    .readout {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid #c7d0e2;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    .readout strong {
+      color: var(--ink);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      min-height: 42px;
+      padding: 8px 16px;
+      border: 2px solid var(--blue);
+      border-radius: 6px;
+      background: var(--blue);
+      color: #fff;
+      font: 700 0.98rem Arial, Helvetica, sans-serif;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--blue);
+    }
+
+    button:hover {
+      filter: brightness(0.96);
+    }
+
+    .graph-area {
+      position: relative;
+      min-height: 540px;
+      background: #fff;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+    }
+
+    .legend {
+      position: absolute;
+      right: 18px;
+      top: 16px;
+      display: grid;
+      gap: 7px;
+      padding: 10px 12px;
+      border: 1px solid #d3d8e1;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 28px;
+      height: 4px;
+      margin-right: 8px;
+      vertical-align: middle;
+      border-radius: 99px;
+    }
+
+    .blue {
+      background: var(--curve);
+    }
+
+    .pink {
+      background: var(--derivative);
+    }
+
+    @media (max-width: 820px) {
+      body {
+        padding: 8px;
+      }
+
+      .applet {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(430px, 1fr);
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 4px solid var(--panel-line);
+        gap: 14px;
+        padding: 16px;
+      }
+
+      .graph-area {
+        min-height: 430px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="applet" aria-label="Exponential derivative slider applet">
+    <aside class="sidebar">
+      <h1>Exponential Derivatives</h1>
+
+      <section class="slider-card" aria-label="Base slider">
+        <h2>Derivative Slider</h2>
+        <div class="slider-row">
+          <input id="baseSlider" type="range" min="0.25" max="5" step="0.001" value="2.29" aria-label="Base value">
+          <div class="value-pill" id="baseValue">2.29</div>
+        </div>
+      </section>
+
+      <section class="formula-stack" aria-live="polite">
+        <div class="math function-text" id="functionFormula">f(x) = 2.29<sup>x</sup></div>
+        <div class="math derivative-text" id="derivativeFormula">f&#8242;(x) = ?</div>
+      </section>
+
+      <section class="readout" aria-live="polite">
+        <p><strong id="scaleReadout">ln(a) = 0.8286</strong></p>
+        <p id="alignmentReadout">The derivative is the same exponential curve scaled by ln(a).</p>
+      </section>
+
+      <section class="controls" aria-label="Preset controls">
+        <button id="setE" type="button">Set base to e</button>
+        <button class="secondary" id="reset" type="button">Reset</button>
+      </section>
+    </aside>
+
+    <section class="graph-area" aria-label="Graph of exponential function and derivative">
+      <canvas id="graph"></canvas>
+      <div class="legend">
+        <div><span class="swatch blue"></span>f(x) = a<sup>x</sup></div>
+        <div><span class="swatch pink"></span>f&#8242;(x) = ln(a)a<sup>x</sup></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#graph");
+    const ctx = canvas.getContext("2d");
+    const baseSlider = document.querySelector("#baseSlider");
+    const baseValue = document.querySelector("#baseValue");
+    const functionFormula = document.querySelector("#functionFormula");
+    const derivativeFormula = document.querySelector("#derivativeFormula");
+    const scaleReadout = document.querySelector("#scaleReadout");
+    const alignmentReadout = document.querySelector("#alignmentReadout");
+    const setE = document.querySelector("#setE");
+    const reset = document.querySelector("#reset");
+
+    const state = {
+      base: Number(baseSlider.value),
+      width: 0,
+      height: 0,
+      dpr: 1
+    };
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function isE() {
+      return Math.abs(state.base - Math.E) < 0.0005;
+    }
+
+    function baseText() {
+      if (isE()) return "e";
+      return Number(state.base.toFixed(3)).toString();
+    }
+
+    function lnBase() {
+      return Math.log(state.base);
+    }
+
+    function functionY(x) {
+      return Math.pow(state.base, x);
+    }
+
+    function derivativeY(x) {
+      return lnBase() * Math.pow(state.base, x);
+    }
+
+    function updateText() {
+      const baseLabel = baseText();
+      const ln = lnBase();
+      baseValue.textContent = baseLabel === "e" ? "e" : Number(state.base.toFixed(3)).toString();
+      functionFormula.innerHTML = `f(x) = ${baseLabel}<sup>x</sup>`;
+      derivativeFormula.innerHTML = "f&#8242;(x) = ?";
+      scaleReadout.textContent = baseLabel === "e" ? "ln(e) = 1" : `ln(a) = ${ln.toFixed(4)}`;
+
+      if (isE()) {
+        alignmentReadout.textContent = "At a = e, the blue graph and pink derivative graph align exactly.";
+      } else if (ln > 1) {
+        alignmentReadout.textContent = "Since ln(a) is greater than 1, the derivative graph is steeper than the function.";
+      } else if (ln > 0) {
+        alignmentReadout.textContent = "Since ln(a) is between 0 and 1, the derivative graph has the same shape but sits below the function.";
+      } else {
+        alignmentReadout.textContent = "Since ln(a) is negative, the derivative graph is reflected below the x-axis.";
+      }
+    }
+
+    function update() {
+      updateText();
+      draw();
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      state.dpr = window.devicePixelRatio || 1;
+      state.width = Math.max(320, Math.round(rect.width));
+      state.height = Math.max(360, Math.round(rect.height));
+      canvas.width = Math.round(state.width * state.dpr);
+      canvas.height = Math.round(state.height * state.dpr);
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      draw();
+    }
+
+    function graphBounds() {
+      return {
+        xMin: -4,
+        xMax: 2,
+        yMin: -0.55,
+        yMax: 3.55
+      };
+    }
+
+    function toScreen(x, y, bounds) {
+      return {
+        x: ((x - bounds.xMin) / (bounds.xMax - bounds.xMin)) * state.width,
+        y: ((bounds.yMax - y) / (bounds.yMax - bounds.yMin)) * state.height
+      };
+    }
+
+    function drawGrid(bounds) {
+      ctx.save();
+      ctx.strokeStyle = cssVar("--grid");
+      ctx.lineWidth = 1;
+
+      for (let x = Math.ceil(bounds.xMin); x <= bounds.xMax; x += 1) {
+        const p = toScreen(x, 0, bounds);
+        ctx.beginPath();
+        ctx.moveTo(p.x, 0);
+        ctx.lineTo(p.x, state.height);
+        ctx.stroke();
+      }
+
+      const yStep = niceStep(bounds.yMax - bounds.yMin);
+      for (let y = Math.ceil(bounds.yMin / yStep) * yStep; y <= bounds.yMax; y += yStep) {
+        const p = toScreen(0, y, bounds);
+        ctx.beginPath();
+        ctx.moveTo(0, p.y);
+        ctx.lineTo(state.width, p.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawAxes(bounds) {
+      ctx.save();
+      ctx.strokeStyle = cssVar("--axis");
+      ctx.fillStyle = cssVar("--axis");
+      ctx.lineWidth = 3;
+      const origin = toScreen(0, 0, bounds);
+
+      ctx.beginPath();
+      ctx.moveTo(0, origin.y);
+      ctx.lineTo(state.width - 16, origin.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(origin.x, state.height);
+      ctx.lineTo(origin.x, 16);
+      ctx.stroke();
+
+      drawArrow(state.width - 16, origin.y, 0);
+      drawArrow(origin.x, 16, -Math.PI / 2);
+
+      ctx.font = "700 24px Georgia, serif";
+      ctx.fillText("x", state.width - 40, origin.y - 12);
+      ctx.fillText("y", origin.x + 16, 42);
+
+      ctx.font = "13px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let x = Math.ceil(bounds.xMin); x <= bounds.xMax; x += 1) {
+        const p = toScreen(x, 0, bounds);
+        ctx.beginPath();
+        ctx.moveTo(p.x, origin.y - 5);
+        ctx.lineTo(p.x, origin.y + 5);
+        ctx.stroke();
+        if (Math.abs(x) > 0.001) ctx.fillText(String(x), p.x, origin.y + 8);
+      }
+
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      const yStep = niceStep(bounds.yMax - bounds.yMin);
+      for (let y = Math.ceil(bounds.yMin / yStep) * yStep; y <= bounds.yMax; y += yStep) {
+        if (Math.abs(y) < 0.001) continue;
+        const p = toScreen(0, y, bounds);
+        ctx.beginPath();
+        ctx.moveTo(origin.x - 5, p.y);
+        ctx.lineTo(origin.x + 5, p.y);
+        ctx.stroke();
+        ctx.fillText(formatTick(y), origin.x - 8, p.y);
+      }
+      ctx.restore();
+    }
+
+    function niceStep(span) {
+      const rough = span / 7;
+      const power = Math.pow(10, Math.floor(Math.log10(rough)));
+      const scaled = rough / power;
+      if (scaled > 5) return 10 * power;
+      if (scaled > 2) return 5 * power;
+      if (scaled > 1) return 2 * power;
+      return power;
+    }
+
+    function formatTick(value) {
+      return String(Number(value.toFixed(2)));
+    }
+
+    function drawArrow(x, y, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-16, -7);
+      ctx.lineTo(-16, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCurve(fn, color, bounds) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+
+      let started = false;
+      for (let px = 0; px <= state.width; px += 1.5) {
+        const x = bounds.xMin + (bounds.xMax - bounds.xMin) * px / state.width;
+        const y = fn(x);
+        const p = toScreen(x, y, bounds);
+        if (!Number.isFinite(p.y) || p.y < -state.height * 2 || p.y > state.height * 3) {
+          started = false;
+          continue;
+        }
+        if (!started) {
+          ctx.moveTo(p.x, p.y);
+          started = true;
+        } else {
+          ctx.lineTo(p.x, p.y);
+        }
+      }
+
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw() {
+      if (!state.width || !state.height) return;
+      const bounds = graphBounds();
+      ctx.clearRect(0, 0, state.width, state.height);
+      drawGrid(bounds);
+      drawAxes(bounds);
+      drawCurve(functionY, cssVar("--curve"), bounds);
+      drawCurve(derivativeY, cssVar("--derivative"), bounds);
+    }
+
+    baseSlider.addEventListener("input", () => {
+      state.base = Number(baseSlider.value);
+      update();
+    });
+
+    setE.addEventListener("click", () => {
+      state.base = Math.E;
+      baseSlider.value = Math.E.toFixed(3);
+      update();
+    });
+
+    reset.addEventListener("click", () => {
+      state.base = 2.29;
+      baseSlider.value = "2.29";
+      update();
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    update();
+  </script>
+</body>
+</html>
